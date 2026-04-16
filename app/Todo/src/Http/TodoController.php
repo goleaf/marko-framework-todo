@@ -25,20 +25,24 @@ final readonly class TodoController
     #[Get('/')]
     public function index(Request $request): Response
     {
-        $filter = (string) $request->query('filter', 'all');
-
-        if (!in_array($filter, ['all', 'active', 'completed'], true)) {
-            $filter = 'all';
-        }
+        $filter = $this->normalizedFilter($request->query('filter', 'all'));
+        $editingId = $this->editingId($request->query('editing'));
 
         $errors = $this->session->flash()->get('errors');
         $oldTitle = $this->session->flash()->get('old_title');
+        $editErrorId = $this->flashScalar($this->session->flash()->get('edit_error_id'));
+        $editErrors = $this->session->flash()->get('edit_errors');
+        $oldEditTitle = $this->flashScalar($this->session->flash()->get('edit_old_title'));
+        $showEditState = $editingId !== null && (string) $editErrorId === (string) $editingId;
 
         return $this->view->render('todo::home', [
             'filter' => $filter,
             'todos' => $this->service->list($filter),
             'errors' => $errors,
             'oldTitle' => $oldTitle[0] ?? '',
+            'editingId' => $editingId,
+            'editErrors' => $showEditState ? $editErrors : [],
+            'oldEditTitle' => $showEditState ? $oldEditTitle : '',
         ]);
     }
 
@@ -63,6 +67,28 @@ final readonly class TodoController
         return Response::redirect('/');
     }
 
+    #[Post('/todos/{id}/update')]
+    public function update(int $id, Request $request): Response
+    {
+        $title = (string) $request->post('title', '');
+        $errors = $this->validator->validate(
+            ['title' => $title],
+            ['title' => 'required|string|max:255'],
+        );
+
+        if ($errors->isNotEmpty()) {
+            $this->session->flash()->set('edit_error_id', [(string) $id]);
+            $this->session->flash()->set('edit_errors', ['Title is required']);
+            $this->session->flash()->set('edit_old_title', [$title]);
+
+            return Response::redirect($this->editingRedirectUrl($request, $id));
+        }
+
+        $this->service->updateTitle($id, $title);
+
+        return Response::redirect($this->redirectUrlForFilter($request));
+    }
+
     #[Post('/todos/{id}/toggle')]
     public function toggle(int $id, Request $request): Response
     {
@@ -81,12 +107,46 @@ final readonly class TodoController
 
     private function redirectUrlForFilter(Request $request): string
     {
-        $filter = (string) $request->post('filter', 'all');
-
-        if (!in_array($filter, ['all', 'active', 'completed'], true)) {
-            $filter = 'all';
-        }
+        $filter = $this->normalizedFilter($request->post('filter', 'all'));
 
         return '/?filter=' . rawurlencode($filter);
+    }
+
+    private function editingRedirectUrl(Request $request, int $id): string
+    {
+        return $this->redirectUrlForFilter($request) . '&editing=' . rawurlencode((string) $id);
+    }
+
+    private function normalizedFilter(mixed $filter): string
+    {
+        if (!is_string($filter) || !in_array($filter, ['all', 'active', 'completed'], true)) {
+            return 'all';
+        }
+
+        return $filter;
+    }
+
+    private function editingId(mixed $editing): ?int
+    {
+        if (!is_string($editing) && !is_int($editing)) {
+            return null;
+        }
+
+        $editingId = filter_var($editing, FILTER_VALIDATE_INT);
+
+        return is_int($editingId) && $editingId > 0 ? $editingId : null;
+    }
+
+    private function flashScalar(mixed $value): string|int|null
+    {
+        if (is_array($value)) {
+            $value = $value[0] ?? null;
+        }
+
+        if (is_string($value) || is_int($value)) {
+            return $value;
+        }
+
+        return null;
     }
 }

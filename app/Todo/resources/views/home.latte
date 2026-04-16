@@ -109,6 +109,53 @@
             opacity: 0.58;
         }
 
+        .todo-copy,
+        .row-editor {
+            flex: 1 1 auto;
+        }
+
+        .todo-copy {
+            min-width: 0;
+        }
+
+        .todo-copy .title {
+            display: block;
+            font-size: 1.05rem;
+        }
+
+        .todo-actions,
+        .row-editor-actions {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .status-label {
+            color: #5a4d3f;
+        }
+
+        .row-editor {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .row-editor input {
+            width: 100%;
+            border: 1px solid #8b7f72;
+            border-radius: 999px;
+            padding: 0.9rem 1.1rem;
+            background: rgba(255, 255, 255, 0.92);
+            box-sizing: border-box;
+        }
+
+        .ghost-link {
+            color: #5a4d3f;
+            text-decoration: none;
+            padding: 0.3rem 0;
+        }
+
         .empty-state {
             padding: 1.2rem 0;
             color: #5a4d3f;
@@ -147,18 +194,39 @@
             <ul>
                 {foreach $todos as $todo}
                     <li class="todo-row {if $todo['is_completed']}completed{/if}">
-                        <span class="title">{$todo['title']}</span>
-                        <div>
-                            <span>{if $todo['is_completed']}Done{else}Open{/if}</span>
-                            <form method="post" action="/todos/{$todo['id']}/toggle" style="display:inline">
+                        {if $editingId === $todo['id']}
+                            <form method="post" action="/todos/{$todo['id']}/update" class="row-editor">
                                 <input type="hidden" name="filter" value="{$filter}">
-                                <button type="submit">{if $todo['is_completed']}Mark active{else}Mark complete{/if}</button>
+                                <input
+                                    name="title"
+                                    type="text"
+                                    value="{if count($editErrors) > 0}{$oldEditTitle}{else}{$todo['title']}{/if}"
+                                >
+                                {if count($editErrors) > 0}
+                                    <p class="empty-state">{$editErrors[0]}</p>
+                                {/if}
+                                <div class="row-editor-actions">
+                                    <button type="submit">Save</button>
+                                    <a href="/?filter={$filter}" class="ghost-link">Cancel</a>
+                                </div>
                             </form>
-                            <form method="post" action="/todos/{$todo['id']}/delete" style="display:inline">
-                                <input type="hidden" name="filter" value="{$filter}">
-                                <button type="submit">Delete</button>
-                            </form>
-                        </div>
+                        {else}
+                            <div class="todo-copy">
+                                <span class="title">{$todo['title']}</span>
+                            </div>
+                            <div class="todo-actions">
+                                <span class="status-label">{if $todo['is_completed']}Done{else}Open{/if}</span>
+                                <a href="/?filter={$filter}&editing={$todo['id']}" class="ghost-link">Edit</a>
+                                <form method="post" action="/todos/{$todo['id']}/toggle" style="display:inline">
+                                    <input type="hidden" name="filter" value="{$filter}">
+                                    <button type="submit">{if $todo['is_completed']}Mark active{else}Mark complete{/if}</button>
+                                </form>
+                                <form method="post" action="/todos/{$todo['id']}/delete" style="display:inline">
+                                    <input type="hidden" name="filter" value="{$filter}">
+                                    <button type="submit">Delete</button>
+                                </form>
+                            </div>
+                        {/if}
                     </li>
                 {/foreach}
             </ul>

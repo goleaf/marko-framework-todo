@@ -25,6 +25,11 @@ final readonly class TodoService
         $this->repository->create(trim($title));
     }
 
+    public function updateTitle(int $id, string $title): void
+    {
+        $this->repository->updateTitle($id, trim($title));
+    }
+
     public function toggle(int $id): void
     {
         $this->repository->toggle($id);
