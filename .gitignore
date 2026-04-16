@@ -1,0 +1,7 @@
+/.env
+/vendor
+/.phpunit.cache
+/storage/sessions
+/storage/views
+/storage/todos.json
+/public/storage

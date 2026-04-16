@@ -1,0 +1,23 @@
+{
+    "name": "app/todo",
+    "description": "Todo module for the Marko todo app",
+    "type": "library",
+    "require": {
+        "php": "^8.5",
+        "marko/core": "*",
+        "marko/routing": "*",
+        "marko/view": "*",
+        "marko/session": "*",
+        "marko/validation": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\Todo\\": "src/"
+        }
+    },
+    "extra": {
+        "marko": {
+            "module": true
+        }
+    }
+}

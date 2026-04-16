@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Todo</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Georgia, "Times New Roman", serif;
+            background: #f5efe3;
+            color: #1f1a17;
+        }
+
+        body {
+            margin: 0;
+            background:
+                radial-gradient(circle at top left, #f9d8a4 0, transparent 28rem),
+                linear-gradient(180deg, #f8f1e7 0%, #efe5d6 100%);
+        }
+
+        main {
+            max-width: 48rem;
+            margin: 0 auto;
+            padding: 3rem 1.25rem 4rem;
+        }
+
+        h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            margin: 0 0 0.5rem;
+            letter-spacing: -0.05em;
+        }
+
+        p,
+        a,
+        button,
+        input {
+            font: inherit;
+        }
+
+        form,
+        nav,
+        ul {
+            margin-top: 1.5rem;
+        }
+
+        .composer {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .composer input {
+            flex: 1 1 20rem;
+            border: 1px solid #8b7f72;
+            border-radius: 999px;
+            padding: 0.9rem 1.1rem;
+            background: rgba(255, 255, 255, 0.75);
+        }
+
+        .composer button,
+        .todo-row button {
+            border: 0;
+            border-radius: 999px;
+            padding: 0.8rem 1rem;
+            background: #1f1a17;
+            color: #fff9f2;
+            cursor: pointer;
+        }
+
+        nav {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            color: #5a4d3f;
+            text-decoration: none;
+            padding-bottom: 0.2rem;
+            border-bottom: 2px solid transparent;
+        }
+
+        nav a.active {
+            color: #1f1a17;
+            border-color: #1f1a17;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            display: grid;
+            gap: 0.85rem;
+        }
+
+        .todo-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.1rem;
+            border-radius: 1.1rem;
+            background: rgba(255, 255, 255, 0.82);
+            box-shadow: 0 12px 30px rgba(31, 26, 23, 0.08);
+        }
+
+        .todo-row.completed .title {
+            text-decoration: line-through;
+            opacity: 0.58;
+        }
+
+        .empty-state {
+            padding: 1.2rem 0;
+            color: #5a4d3f;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Todo</h1>
+        <p>A quiet, server-rendered list for the essentials.</p>
+
+        <form method="post" action="/todos" class="composer">
+            <input
+                id="title"
+                name="title"
+                type="text"
+                placeholder="Add todo"
+                value="{$oldTitle}"
+            >
+            <button type="submit">Add todo</button>
+        </form>
+
+        {if count($errors) > 0}
+            <p class="empty-state">{$errors[0]}</p>
+        {/if}
+
+        <nav aria-label="Todo filters">
+            <a href="/?filter=all" class="{if $filter === 'all'}active{/if}">All</a>
+            <a href="/?filter=active" class="{if $filter === 'active'}active{/if}">Active</a>
+            <a href="/?filter=completed" class="{if $filter === 'completed'}active{/if}">Completed</a>
+        </nav>
+
+        {if count($todos) === 0}
+            <p class="empty-state">No todos found</p>
+        {else}
+            <ul>
+                {foreach $todos as $todo}
+                    <li class="todo-row {if $todo['is_completed']}completed{/if}">
+                        <span class="title">{$todo['title']}</span>
+                        <div>
+                            <span>{if $todo['is_completed']}Done{else}Open{/if}</span>
+                            <form method="post" action="/todos/{$todo['id']}/toggle" style="display:inline">
+                                <input type="hidden" name="filter" value="{$filter}">
+                                <button type="submit">{if $todo['is_completed']}Mark active{else}Mark complete{/if}</button>
+                            </form>
+                            <form method="post" action="/todos/{$todo['id']}/delete" style="display:inline">
+                                <input type="hidden" name="filter" value="{$filter}">
+                                <button type="submit">Delete</button>
+                            </form>
+                        </div>
+                    </li>
+                {/foreach}
+            </ul>
+        {/if}
+    </main>
+</body>
+</html>
