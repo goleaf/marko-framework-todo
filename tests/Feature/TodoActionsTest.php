@@ -168,3 +168,40 @@ it('clears completed todos and preserves the current filter redirect', function 
     expect($allPage->body())->toContain('Keep active');
     expect($allPage->body())->not->toContain('Remove completed');
 });
+
+it('shows feedback when toggling a missing todo', function (): void {
+    $response = $this->post('/todos/99/toggle', ['filter' => 'completed']);
+
+    expect($response->statusCode())->toBe(302);
+    expect($response->headers()['Location'] ?? null)->toBe('/?filter=completed');
+
+    $page = $this->get('/?filter=completed');
+
+    expect($page->body())->toContain('Todo not found');
+});
+
+it('shows feedback when deleting a missing todo', function (): void {
+    $response = $this->post('/todos/99/delete', ['filter' => 'all']);
+
+    expect($response->statusCode())->toBe(302);
+    expect($response->headers()['Location'] ?? null)->toBe('/?filter=all');
+
+    $page = $this->get('/');
+
+    expect($page->body())->toContain('Todo not found');
+});
+
+it('shows feedback when updating a missing todo', function (): void {
+    $response = $this->post('/todos/99/update', [
+        'title' => 'Ghost title',
+        'filter' => 'active',
+    ]);
+
+    expect($response->statusCode())->toBe(302);
+    expect($response->headers()['Location'] ?? null)->toBe('/?filter=active');
+
+    $page = $this->get('/?filter=active');
+
+    expect($page->body())->toContain('Todo not found');
+    expect($page->body())->not->toContain('action="/todos/99/update"');
+});
