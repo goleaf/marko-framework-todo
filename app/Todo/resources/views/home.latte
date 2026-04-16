@@ -74,6 +74,19 @@
             flex-wrap: wrap;
         }
 
+        .meta-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1.5rem;
+        }
+
+        .summary-line {
+            color: #5a4d3f;
+        }
+
         nav a {
             color: #5a4d3f;
             text-decoration: none;
@@ -181,6 +194,16 @@
         {if count($errors) > 0}
             <p class="empty-state">{$errors[0]}</p>
         {/if}
+
+        <div class="meta-bar">
+            <p class="summary-line">{$counts['active']} left · {$counts['completed']} done</p>
+            {if $counts['completed'] > 0}
+                <form method="post" action="/todos/clear-completed">
+                    <input type="hidden" name="filter" value="{$filter}">
+                    <button type="submit">Clear completed</button>
+                </form>
+            {/if}
+        </div>
 
         <nav aria-label="Todo filters">
             <a href="/?filter=all" class="{if $filter === 'all'}active{/if}">All</a>

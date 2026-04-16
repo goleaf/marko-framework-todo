@@ -38,6 +38,7 @@ final readonly class TodoController
         return $this->view->render('todo::home', [
             'filter' => $filter,
             'todos' => $this->service->list($filter),
+            'counts' => $this->service->counts(),
             'errors' => $errors,
             'oldTitle' => $oldTitle[0] ?? '',
             'editingId' => $editingId,
@@ -85,6 +86,14 @@ final readonly class TodoController
         }
 
         $this->service->updateTitle($id, $title);
+
+        return Response::redirect($this->redirectUrlForFilter($request));
+    }
+
+    #[Post('/todos/clear-completed')]
+    public function clearCompleted(Request $request): Response
+    {
+        $this->service->clearCompleted();
 
         return Response::redirect($this->redirectUrlForFilter($request));
     }

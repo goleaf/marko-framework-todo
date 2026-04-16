@@ -11,7 +11,14 @@ interface TodoRepositoryInterface
      */
     public function all(string $filter = 'all'): array;
 
+    /**
+     * @return array{active:int,completed:int,total:int}
+     */
+    public function counts(): array;
+
     public function create(string $title): void;
+
+    public function clearCompleted(): void;
 
     public function updateTitle(int $id, string $title): void;
 
