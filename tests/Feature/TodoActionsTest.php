@@ -67,3 +67,73 @@ it('deletes a todo', function (): void {
     expect($page->body())->not->toContain('Remove me');
     expect($page->body())->toContain('No todos found');
 });
+
+it('renders an inline edit form for the selected todo', function (): void {
+    file_put_contents('storage/todos.json', json_encode([
+        [
+            'id' => 1,
+            'title' => 'Rename me',
+            'is_completed' => false,
+            'created_at' => '2026-04-16T10:00:00+00:00',
+            'updated_at' => '2026-04-16T10:00:00+00:00',
+        ],
+    ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+    $page = $this->get('/?filter=all&editing=1');
+
+    expect($page->body())->toContain('action="/todos/1/update"');
+    expect($page->body())->toContain('value="Rename me"');
+    expect($page->body())->toContain('Save');
+    expect($page->body())->toContain('Cancel');
+});
+
+it('updates a todo title and preserves the active filter redirect', function (): void {
+    file_put_contents('storage/todos.json', json_encode([
+        [
+            'id' => 1,
+            'title' => 'Before',
+            'is_completed' => false,
+            'created_at' => '2026-04-16T10:00:00+00:00',
+            'updated_at' => '2026-04-16T10:00:00+00:00',
+        ],
+    ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+    $response = $this->post('/todos/1/update', [
+        'title' => 'After',
+        'filter' => 'active',
+    ]);
+
+    expect($response->statusCode())->toBe(302);
+    expect($response->headers()['Location'] ?? null)->toBe('/?filter=active');
+
+    $page = $this->get('/?filter=active');
+
+    expect($page->body())->toContain('After');
+    expect($page->body())->not->toContain('Before');
+});
+
+it('returns to edit mode with a validation error when an updated title is empty', function (): void {
+    file_put_contents('storage/todos.json', json_encode([
+        [
+            'id' => 1,
+            'title' => 'Keep me',
+            'is_completed' => false,
+            'created_at' => '2026-04-16T10:00:00+00:00',
+            'updated_at' => '2026-04-16T10:00:00+00:00',
+        ],
+    ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+    $response = $this->post('/todos/1/update', [
+        'title' => '   ',
+        'filter' => 'all',
+    ]);
+
+    expect($response->statusCode())->toBe(302);
+    expect($response->headers()['Location'] ?? null)->toBe('/?filter=all&editing=1');
+
+    $page = $this->get('/?filter=all&editing=1');
+
+    expect($page->body())->toContain('Title is required');
+    expect($page->body())->toContain('action="/todos/1/update"');
+    expect($page->body())->toContain('value="   "');
+});

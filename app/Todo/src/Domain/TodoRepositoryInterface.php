@@ -13,6 +13,8 @@ interface TodoRepositoryInterface
 
     public function create(string $title): void;
 
+    public function updateTitle(int $id, string $title): void;
+
     public function toggle(int $id): void;
 
     public function delete(int $id): void;

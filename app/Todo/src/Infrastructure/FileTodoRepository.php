@@ -50,6 +50,23 @@ final readonly class FileTodoRepository implements TodoRepositoryInterface
         $this->write($items);
     }
 
+    public function updateTitle(int $id, string $title): void
+    {
+        $items = $this->read();
+
+        foreach ($items as &$item) {
+            if ($item['id'] !== $id) {
+                continue;
+            }
+
+            $item['title'] = $title;
+            $item['updated_at'] = (new DateTimeImmutable())->format(DATE_ATOM);
+        }
+        unset($item);
+
+        $this->write($items);
+    }
+
     public function toggle(int $id): void
     {
         $items = $this->read();
