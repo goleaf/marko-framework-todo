@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Todo\Http;
 
 use App\Todo\Application\TodoService;
+use App\Todo\Domain\TodoNotFoundException;
 use Marko\Routing\Attributes\Get;
 use Marko\Routing\Attributes\Post;
 use Marko\Routing\Http\Request;
@@ -85,7 +86,13 @@ final readonly class TodoController
             return Response::redirect($this->editingRedirectUrl($request, $id));
         }
 
-        $this->service->updateTitle($id, $title);
+        try {
+            $this->service->updateTitle($id, $title);
+        } catch (TodoNotFoundException) {
+            $this->session->flash()->set('errors', ['Todo not found']);
+
+            return Response::redirect($this->redirectUrlForFilter($request));
+        }
 
         return Response::redirect($this->redirectUrlForFilter($request));
     }
@@ -101,7 +108,13 @@ final readonly class TodoController
     #[Post('/todos/{id}/toggle')]
     public function toggle(int $id, Request $request): Response
     {
-        $this->service->toggle($id);
+        try {
+            $this->service->toggle($id);
+        } catch (TodoNotFoundException) {
+            $this->session->flash()->set('errors', ['Todo not found']);
+
+            return Response::redirect($this->redirectUrlForFilter($request));
+        }
 
         return Response::redirect($this->redirectUrlForFilter($request));
     }
@@ -109,7 +122,13 @@ final readonly class TodoController
     #[Post('/todos/{id}/delete')]
     public function destroy(int $id, Request $request): Response
     {
-        $this->service->delete($id);
+        try {
+            $this->service->delete($id);
+        } catch (TodoNotFoundException) {
+            $this->session->flash()->set('errors', ['Todo not found']);
+
+            return Response::redirect($this->redirectUrlForFilter($request));
+        }
 
         return Response::redirect($this->redirectUrlForFilter($request));
     }

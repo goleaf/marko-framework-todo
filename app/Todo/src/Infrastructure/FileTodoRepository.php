@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Todo\Infrastructure;
 
 use App\Todo\Domain\TodoRepositoryInterface;
+use App\Todo\Domain\TodoNotFoundException;
 use DateTimeImmutable;
 use Marko\Core\Path\ProjectPaths;
 
@@ -78,16 +79,22 @@ final readonly class FileTodoRepository implements TodoRepositoryInterface
     public function updateTitle(int $id, string $title): void
     {
         $items = $this->read();
+        $found = false;
 
         foreach ($items as &$item) {
             if ($item['id'] !== $id) {
                 continue;
             }
 
+            $found = true;
             $item['title'] = $title;
             $item['updated_at'] = (new DateTimeImmutable())->format(DATE_ATOM);
         }
         unset($item);
+
+        if (!$found) {
+            throw new TodoNotFoundException($id);
+        }
 
         $this->write($items);
     }
@@ -95,28 +102,39 @@ final readonly class FileTodoRepository implements TodoRepositoryInterface
     public function toggle(int $id): void
     {
         $items = $this->read();
+        $found = false;
 
         foreach ($items as &$item) {
             if ($item['id'] !== $id) {
                 continue;
             }
 
+            $found = true;
             $item['is_completed'] = !$item['is_completed'];
             $item['updated_at'] = (new DateTimeImmutable())->format(DATE_ATOM);
         }
         unset($item);
+
+        if (!$found) {
+            throw new TodoNotFoundException($id);
+        }
 
         $this->write($items);
     }
 
     public function delete(int $id): void
     {
-        $items = array_values(array_filter(
-            $this->read(),
+        $items = $this->read();
+        $remainingItems = array_values(array_filter(
+            $items,
             static fn (array $item): bool => $item['id'] !== $id,
         ));
 
-        $this->write($items);
+        if (count($remainingItems) === count($items)) {
+            throw new TodoNotFoundException($id);
+        }
+
+        $this->write($remainingItems);
     }
 
     /**
