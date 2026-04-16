@@ -46,3 +46,48 @@ it('filters active and completed todos', function (): void {
     expect($completed->body())->toContain('Second task');
     expect($completed->body())->not->toContain('First task');
 });
+
+it('shows summary counts for active and completed todos', function (): void {
+    file_put_contents('storage/todos.json', json_encode([
+        [
+            'id' => 1,
+            'title' => 'Open task',
+            'is_completed' => false,
+            'created_at' => '2026-04-16T10:00:00+00:00',
+            'updated_at' => '2026-04-16T10:00:00+00:00',
+        ],
+        [
+            'id' => 2,
+            'title' => 'Done task',
+            'is_completed' => true,
+            'created_at' => '2026-04-16T11:00:00+00:00',
+            'updated_at' => '2026-04-16T11:00:00+00:00',
+        ],
+    ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+    $response = $this->get('/');
+
+    expect($response->statusCode())->toBe(200);
+    expect($response->body())->toContain('1 left');
+    expect($response->body())->toContain('1 done');
+    expect($response->body())->toContain('Clear completed');
+});
+
+it('hides the clear completed action when nothing is completed', function (): void {
+    file_put_contents('storage/todos.json', json_encode([
+        [
+            'id' => 1,
+            'title' => 'Only active',
+            'is_completed' => false,
+            'created_at' => '2026-04-16T10:00:00+00:00',
+            'updated_at' => '2026-04-16T10:00:00+00:00',
+        ],
+    ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+    $response = $this->get('/');
+
+    expect($response->statusCode())->toBe(200);
+    expect($response->body())->toContain('1 left');
+    expect($response->body())->toContain('0 done');
+    expect($response->body())->not->toContain('Clear completed');
+});

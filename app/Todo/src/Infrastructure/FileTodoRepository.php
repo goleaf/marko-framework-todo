@@ -33,6 +33,21 @@ final readonly class FileTodoRepository implements TodoRepositoryInterface
         return $items;
     }
 
+    public function counts(): array
+    {
+        $items = $this->read();
+        $completed = count(array_filter(
+            $items,
+            static fn (array $item): bool => $item['is_completed'] === true,
+        ));
+
+        return [
+            'active' => count($items) - $completed,
+            'completed' => $completed,
+            'total' => count($items),
+        ];
+    }
+
     public function create(string $title): void
     {
         $items = $this->read();
@@ -46,6 +61,16 @@ final readonly class FileTodoRepository implements TodoRepositoryInterface
             'created_at' => $timestamp,
             'updated_at' => $timestamp,
         ];
+
+        $this->write($items);
+    }
+
+    public function clearCompleted(): void
+    {
+        $items = array_values(array_filter(
+            $this->read(),
+            static fn (array $item): bool => $item['is_completed'] === false,
+        ));
 
         $this->write($items);
     }

@@ -20,9 +20,22 @@ final readonly class TodoService
         return $this->repository->all($filter);
     }
 
+    /**
+     * @return array{active:int,completed:int,total:int}
+     */
+    public function counts(): array
+    {
+        return $this->repository->counts();
+    }
+
     public function create(string $title): void
     {
         $this->repository->create(trim($title));
+    }
+
+    public function clearCompleted(): void
+    {
+        $this->repository->clearCompleted();
     }
 
     public function updateTitle(int $id, string $title): void

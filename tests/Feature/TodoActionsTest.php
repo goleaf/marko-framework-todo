@@ -137,3 +137,34 @@ it('returns to edit mode with a validation error when an updated title is empty'
     expect($page->body())->toContain('action="/todos/1/update"');
     expect($page->body())->toContain('value="   "');
 });
+
+it('clears completed todos and preserves the current filter redirect', function (): void {
+    file_put_contents('storage/todos.json', json_encode([
+        [
+            'id' => 1,
+            'title' => 'Keep active',
+            'is_completed' => false,
+            'created_at' => '2026-04-16T10:00:00+00:00',
+            'updated_at' => '2026-04-16T10:00:00+00:00',
+        ],
+        [
+            'id' => 2,
+            'title' => 'Remove completed',
+            'is_completed' => true,
+            'created_at' => '2026-04-16T11:00:00+00:00',
+            'updated_at' => '2026-04-16T11:00:00+00:00',
+        ],
+    ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+    $response = $this->post('/todos/clear-completed', ['filter' => 'completed']);
+
+    expect($response->statusCode())->toBe(302);
+    expect($response->headers()['Location'] ?? null)->toBe('/?filter=completed');
+
+    $completedPage = $this->get('/?filter=completed');
+    $allPage = $this->get('/?filter=all');
+
+    expect($completedPage->body())->toContain('No todos found');
+    expect($allPage->body())->toContain('Keep active');
+    expect($allPage->body())->not->toContain('Remove completed');
+});
